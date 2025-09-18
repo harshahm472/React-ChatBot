@@ -2,6 +2,80 @@
 <html>
   <head>
     <title>Chatbot</title>
+    <style>
+      .send-button{
+        background-color: rgb(25, 135, 84);
+        color: white;
+        padding: 12px 20px;
+        margin-left: 10px;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      
+      body{
+        font-family: 'Arial', sans-serif;
+        margin-top: 0px;
+        margin-bottom: 0px;
+      }
+
+      .input-text{
+        padding: 12px 20px;
+        border: 1px solid rgb(25, 135, 84);
+        border-radius: 10px;
+        font-size: 15px;
+        flex-grow: 1;
+      }
+
+      .chat-input-container{
+        display: flex;
+        padding-top:20px
+      }
+
+      .chat-message-profile{
+        width: 45px;
+      }
+
+      .app-container{
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        height: 95vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding-bottom: 20px;
+        
+      }
+
+      .user-message{
+        display: flex;
+        justify-content: flex-end;
+        align-items: start;
+      }
+
+      .robot-message{
+        display: flex;
+        justify-content: flex-start;
+        align-items: start;
+      }
+      .chat-message-text{
+        background-color: rgb(238, 238, 238);
+        padding: 15px 20px;
+        border-radius: 10px;
+        margin-right: 10px;
+        margin-left: 10px;
+        margin-bottom: 20px;
+        max-width: 60%;
+      }
+      .chat-messages-container{
+        overflow: scroll;
+        padding: 20px;
+        scrollbar-width: none;
+      }
+
+    </style>
   </head>
   <body>
     <div class="js-container"></div>
@@ -9,28 +83,52 @@
     <script src="https://unpkg.com/supersimpledev/react.js"></script>
     <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
 
+    <script src="https://unpkg.com/supersimpledev/chatbot.js"></script>
+
     <script src="https://unpkg.com/supersimpledev/babel.js"></script>
 
     <script type="text/babel">
 
 
-      function ChatInput() {
+      function ChatInput({chatMessages, setChatMessages}) {
+        const [inputText, setInputText]=React.useState('');
+
+        function saveInputText(event) {
+          setInputText(event.target.value);
+        }
+
+        function sendMessage() {
+          const newMessage = {message: inputText, sender: "user", id: Math.random()};
+          const newChatMessages = [...chatMessages, newMessage];
+          //setChatMessages(newChatMessages);
+
+          const response=Chatbot.getResponse(inputText);
+          console.log("Chatbot response: " + response);
+
+          const botMessage = {message: response, sender: "robot", id: Math.random()};
+          const newBotMessages = [...newChatMessages, botMessage];
+          setChatMessages(newBotMessages);
+          setInputText('');
+        }
         return(
-          <>
+          <div className="chat-input-container">
             <input 
               type="text" 
               placeholder="Type your message..." 
               size="32"
+              onChange={saveInputText}
+              value={inputText}
+              className="input-text"
             />
-            <button>Send</button>
-          </>
+            <button onClick={sendMessage} className="send-button">Send</button>
+          </div>
         );
       }
       
-      function ChatMessage({message, sender}) {
+      function ChatOutput({message, sender}) {
         //const message=props.message;
         //const sender=props.sender;
-        // const {message, sender}=props;
+        //const {message, sender}=props;
         /* if (sender==="robot") {
           return(
             <div>
@@ -41,23 +139,56 @@
         } */
 
         return(
-          <div>
-            {sender === 'robot' && <img src="robot.png" width="50"/>}
-            {message}
-            {sender === 'user' && <img src="user.png" width="50"/>}
+          <div className={sender === 'robot' ? "robot-message" : "user-message"}>
+            {sender === 'robot' && <img src="robot.png" className="chat-message-profile"/>}
+            <div className="chat-message-text">{message}</div>
+            {sender === 'user' && <img src="user.png" className="chat-message-profile"/>}
+          </div>
+        );
+      }
+
+      function ChatMessages({chatMessages}){
+
+        const chatMessagesRef=React.useRef(null);
+        React.useEffect(() => {
+          const containerElem=chatMessagesRef.current;
+          if(containerElem){
+            containerElem.scrollTop=containerElem.scrollHeight;
+          }
+        }, [chatMessages]);
+
+        const chatMessageComponents=chatMessages.map((chatMessage) => {
+          return(<ChatOutput 
+            message={chatMessage.message} 
+            sender={chatMessage.sender}
+            key={chatMessage.id}
+          />);
+        });
+
+        return(
+          <div className="chat-messages-container" ref={chatMessagesRef}>
+            {chatMessageComponents}
           </div>
         );
       }
 
       function App(){
+      
+      const [chatMessages, setChatMessages] = React.useState([]);
+        //const [chatMessages, setChatMessages] = array;
+        //const chatMessages = array[0];
+        //const setChatMessages = array[1];
+        
         return (
-          <>
-            <ChatInput></ChatInput>
-            <ChatMessage message="hello chatbot" sender="user"/>
-            <ChatMessage message="how are you?" sender="robot"/>
-            <ChatMessage message="what can you do?" sender="user"/>
-            <ChatMessage message="I can tell a jokes" sender="robot"/>
-          </>
+          <div className="app-container">
+            <ChatMessages 
+              chatMessages={chatMessages} 
+            />
+            <ChatInput
+              chatMessages={chatMessages}
+              setChatMessages={setChatMessages}
+            />
+          </div>
         );
       }
 
